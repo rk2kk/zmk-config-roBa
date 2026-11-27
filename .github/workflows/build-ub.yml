@@ -1,6 +1,6 @@
-name: Build firmware (Pi)
+name: Build firmware (ub)
 
-# private リポジトリ (= 設定の正本) への push で Pi ランナーがビルドする。
+# private リポジトリ (= 設定の正本) への push で自PCの ub ランナーがビルドする。
 # 成果物は公開リポジトリ rk2kk/zmk-config-roBa の Release に添付し、
 # 成功したコミットを公開リポジトリへミラーする。
 on:
@@ -9,7 +9,7 @@ on:
     branches: ['**']
 
 concurrency:
-  group: build-pi-${{ github.ref }}
+  group: build-ub-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -19,7 +19,7 @@ jobs:
   build:
     # 公開リポジトリへミラーされたコピーでは実行しない
     if: github.repository == 'rk2kk/zmk-config-roBa-private'
-    runs-on: [self-hosted, linux, arm64, zmk]
+    runs-on: [self-hosted, ub]
     timeout-minutes: 90
 
     steps:
@@ -51,7 +51,7 @@ jobs:
           fi
 
       - name: Build all targets in ZMK container
-        run: bash .github/scripts/build-pi.sh
+        run: bash .github/scripts/build-ub.sh
 
       - name: Mirror commit to public repo
         if: steps.token.outputs.ok == '1'

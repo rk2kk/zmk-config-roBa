@@ -34,7 +34,7 @@ HEADERS = {
     "Authorization": f"Bearer {TOKEN}",
     "Accept": "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "zmk-pi-release",
+    "User-Agent": "zmk-ub-release",
 }
 
 

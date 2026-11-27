@@ -1,6 +1,6 @@
-# Pi ビルダー運用ガイド
+# ub ビルダー運用ガイド
 
-Raspberry Pi 5 のセルフホストランナーで ZMK ファームウェアをビルドし、
+自PCの ub セルフホストランナーで ZMK ファームウェアをビルドし、
 公開リポジトリの Release に成果物を配布する構成の説明です。
 
 ## 1. 全体構成
@@ -13,7 +13,7 @@ Raspberry Pi 5 のセルフホストランナーで ZMK ファームウェアを
 ```
 [private] push (main / 任意ブランチ)
    │
-   ├─ Pi ランナー: docker で ZMK ビルド
+   ├─ ub ランナー: docker で ZMK ビルド
    │     └─ artifacts/*.uf2
    │
    ├─ public へミラー (git push)
@@ -28,12 +28,12 @@ Raspberry Pi 5 のセルフホストランナーで ZMK ファームウェアを
 
 ## 2. ビルドの流れ
 
-`.github/workflows/build-pi.yml`
+`.github/workflows/build-ub.yml`
 
 1. **Checkout** — `fetch-depth: 0`（ミラー時に履歴が必要）
 2. **Resolve release tag** — `main` は `firmware-latest`、それ以外は `firmware-<branch>`
 3. **Check release token** — Secret 未設定なら以降の添付・ミラーをスキップ
-4. **Build** — `.github/scripts/build-pi.sh` が docker を起動
+4. **Build** — `.github/scripts/build-ub.sh` が docker を起動
 5. **Mirror** — ビルドしたコミットを公開リポジトリの同名ブランチへ push
 6. **Attach** — `.github/scripts/upload-release.py` が uf2 を Release に添付
 
@@ -44,10 +44,10 @@ Raspberry Pi 5 のセルフホストランナーで ZMK ファームウェアを
 
 `Draw Keymap` は private リポジトリで実行し、生成物を自動コミットします。
 このコミットは `GITHUB_TOKEN` による push のため、他のワークフロー
-（`build-pi`）を起動しません。そこで `mirror-public.yml` が
+（`build-ub`）を起動しません。そこで `mirror-public.yml` が
 「Draw Keymap 完了時」と「30分ごと」に main を公開リポジトリへミラーします。
 
-公開リポジトリ側の `Draw Keymap` と `Build firmware (Pi)` は無効化しています
+公開リポジトリ側の `Draw Keymap` と `Build firmware (ub)` は無効化しています
 （ミラーされたコピーでの二重実行・コミット分岐を防ぐため）。
 
 ### 実行条件
@@ -56,12 +56,12 @@ Raspberry Pi 5 のセルフホストランナーで ZMK ファームウェアを
 - ジョブ先頭の `if: github.repository == 'rk2kk/zmk-config-roBa-private'` により、
   公開リポジトリへミラーされたコピーでは実行されません（スキップ扱い）
 
-## 3. ランナー（Raspberry Pi 5）
+## 3. ランナー（自PC / ub）
 
 - ユーザー: 専用ユーザー（docker グループ所属）
 - 設置先: `~/actions-runner`
 - サービス: `gh-runner.service`（systemd user、linger 有効）
-- ラベル: `self-hosted, linux, arm64, zmk, pi5`
+- ラベル: `self-hosted, ub`（登録時に `--labels ub` を指定）
 - ビルドキャッシュ: `~/zmk-cache`（west ワークスペース兼ビルドディレクトリ）
 
 ### ユニットファイル
@@ -105,14 +105,14 @@ rm -rf ~/zmk-cache
 
 ## 4. ビルドスクリプト
 
-### `build-pi.sh`（ホスト側）
+### `build-ub.sh`（ホスト側）
 
 - `~/zmk-cache` を `/ci`、リポジトリを `/src:ro`、成果物を `/artifacts` にマウント
 - コンテナは `-u $(id -u):$(id -g) -e HOME=/tmp` で実行
   （root 所有ファイルを作らせないため）
 - 実行前に `artifacts/` を消去（古い uf2 の誤アップロード防止）
 
-### `build-pi-container.sh`（コンテナ側）
+### `build-ub-container.sh`（コンテナ側）
 
 - `config/` と `build.yaml` を `/ci` にコピーして `west init -l config`
 - `west update --narrow -o=--depth=1` → `west zephyr-export`
@@ -143,7 +143,7 @@ rm -rf ~/zmk-cache
 ### 手動ビルド
 
 ```sh
-gh workflow run build-pi.yml -R rk2kk/zmk-config-roBa-private --ref main
+gh workflow run build-ub.yml -R rk2kk/zmk-config-roBa-private --ref main
 gh run watch -R rk2kk/zmk-config-roBa-private
 ```
 
@@ -166,7 +166,7 @@ gh run rerun <run-id> -R rk2kk/zmk-config-roBa-private
 
 | 症状 | 原因 / 対処 |
 |---|---|
-| `Invalid SHIELD` | `-DZMK_EXTRA_MODULES` 不足。`build-pi-container.sh` を確認 |
+| `Invalid SHIELD` | `-DZMK_EXTRA_MODULES` 不足。`build-ub-container.sh` を確認 |
 | `recursive 'source' of 'Kconfig.zephyr'` | リポジトリを west のトップに置いている。`/src` と `/ci` を分離する |
 | ターゲット名が空 / 引数がずれる | TSV の区切りにタブを使っている。`0x1f` を使う |
 | アップロードが 401 | トークンが無効・期限切れ・再生成済み。Secret を更新 |
@@ -181,5 +181,5 @@ gh run rerun <run-id> -R rk2kk/zmk-config-roBa-private
 - 公開 `main` には ruleset を設定済み（force push 禁止・削除禁止）
 - Actions はコミット SHA でピン留めする
 - `PUBLIC_REPO_TOKEN` は公開リポジトリのみ・Contents のみに限定する
-- 旧セルフホスト実行のログには Pi のユーザー名とパスが残るため、
+- 旧セルフホスト実行のログにはランナーのユーザー名とパスが残るため、
   役目が終わった run は削除する

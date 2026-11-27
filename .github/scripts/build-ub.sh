@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ホスト側: ZMK コンテナを起動して build-pi-container.sh を実行する。
+# ホスト側: ZMK コンテナを起動して build-ub-container.sh を実行する。
 # 依存: docker（ランナーユーザーが docker グループに入っていること）
 set -euo pipefail
 
@@ -24,7 +24,7 @@ docker run --rm \
     -v "$WS/artifacts:/artifacts" \
     -w /ci \
     "$IMG" \
-    bash /src/.github/scripts/build-pi-container.sh
+    bash /src/.github/scripts/build-ub-container.sh
 
 echo "== artifacts =="
 ls -l "$WS/artifacts"
