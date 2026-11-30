@@ -48,6 +48,14 @@ jobs:
           esac
           SH
           chmod +x "$askpass"
+          MIRROR_URL="https://github.com/rk2kk/zmk-config-roBa.git"
           GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 \
-            git push "https://github.com/rk2kk/zmk-config-roBa.git" \
-              "HEAD:refs/heads/main"
+            git fetch "$MIRROR_URL" main
+          # 古い scheduled run が public より遅れた commit を push すると
+          # non-fast-forward で失敗するため、public が先に進んでいればスキップする。
+          if git merge-base --is-ancestor HEAD FETCH_HEAD; then
+            GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 \
+              git push "$MIRROR_URL" "HEAD:refs/heads/main"
+          else
+            echo "::notice::公開リポジトリが先に進んでいるためミラーをスキップします"
+          fi

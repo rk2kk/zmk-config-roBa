@@ -172,6 +172,7 @@ gh run rerun <run-id> -R rk2kk/zmk-config-roBa-private
 | アップロードが 401 | トークンが無効・期限切れ・再生成済み。Secret を更新 |
 | アップロードが 403 | `Contents: Read and write` が無い |
 | `tag_name is not a valid tag` | ミラー前に Release を作っている。順序をミラー→添付にする |
+| `! [rejected] ... (non-fast-forward)` | 古い scheduled run が public より遅れた commit を push しようとしている。push 前に fetch し、`merge-base --is-ancestor` で public が先ならスキップする（両ワークフローで対応済み） |
 | `systemctl stop` が5分待ち | ユニットの `KillMode=process` を外す |
 
 ## 8. セキュリティ上の注意

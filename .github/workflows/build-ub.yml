@@ -69,9 +69,16 @@ jobs:
           esac
           SH
           chmod +x "$askpass"
+          MIRROR_URL="https://github.com/rk2kk/zmk-config-roBa.git"
           GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 \
-            git push "https://github.com/rk2kk/zmk-config-roBa.git" \
-              "HEAD:refs/heads/$BRANCH"
+            git fetch "$MIRROR_URL" "$BRANCH"
+          # non-fast-forward を避けるため、public が先に進んでいればスキップする。
+          if git merge-base --is-ancestor HEAD FETCH_HEAD; then
+            GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 \
+              git push "$MIRROR_URL" "HEAD:refs/heads/$BRANCH"
+          else
+            echo "::notice::公開リポジトリの $BRANCH が先に進んでいるためミラーをスキップします"
+          fi
 
       # Release のタグは公開リポジトリ側のコミットを指す必要があるため、ミラーの後に実行する
       - name: Attach firmware to release
