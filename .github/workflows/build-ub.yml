@@ -73,7 +73,7 @@ jobs:
           GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 \
             git fetch "$MIRROR_URL" "$BRANCH"
           # non-fast-forward を避けるため、public が先に進んでいればスキップする。
-          if git merge-base --is-ancestor HEAD FETCH_HEAD; then
+          if git merge-base --is-ancestor FETCH_HEAD HEAD; then
             GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 \
               git push "$MIRROR_URL" "HEAD:refs/heads/$BRANCH"
           else

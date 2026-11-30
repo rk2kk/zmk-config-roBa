@@ -53,7 +53,7 @@ jobs:
             git fetch "$MIRROR_URL" main
           # 古い scheduled run が public より遅れた commit を push すると
           # non-fast-forward で失敗するため、public が先に進んでいればスキップする。
-          if git merge-base --is-ancestor HEAD FETCH_HEAD; then
+          if git merge-base --is-ancestor FETCH_HEAD HEAD; then
             GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 \
               git push "$MIRROR_URL" "HEAD:refs/heads/main"
           else
