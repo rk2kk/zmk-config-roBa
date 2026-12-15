@@ -13,6 +13,24 @@
 > 逆に、本家 main には最近入った機能(input processors / key-toggle / macro パラメータ版
 > など)も使っていますが、そちらはこの文書では「標準」として分類しています。
 
+## 0. ZMK / Zephyr バージョン現況(2026-12-16 時点の確認)
+
+| 項目 | このプロジェクト | upstream 最新 | 備考 |
+|---|---|---|---|
+| ZMK | cormoran/zmk `main+dya`(最終コミット 2026-07-25,upstream main @2026-07 ベース) | リリース v0.3.0(2025-08)/main は更新中 | **v0.4.0 は milestone (Planning) 段階で未リリース** |
+| Zephyr | cormoran/zephyr `v4.1.0+zmk-fixes+nrf-half-duplex-uart`(4.1 ベース) | Zephyr 自体は v4.4 / v4.5 までリリース済み | ZMK 本家もまだ `v4.1.0+zmk-fixes` 使用。4.4 移行は zmkfirmware/zmk#3387 が **draft(超実験・DL 禁止)**。4.5 移行の目処は確認できず |
+
+**結論**: 「(Zephyr/ZMK の) 0.4 へアップデート」は**現時点では不可能・非推奨**。
+「0.4」に対応するリリースは確認できず、実在するのは以下です(いずれも未移行):
+
+1. zmkfirmware/zmk の Zephyr 4.4 移行(draft PR #3387)が本家にマージされる
+2. cormoran/zmk・cormoran/zephyr が新しいベースへ追随し、`main+dya` /
+   `v4.1.0+zmk-fixes+nrf-half-duplex-uart` 相当のブランチを出す
+
+それまでは本プロジェクトも **Zephyr 4.1 系のまま**が正常状態。
+追従を試みる場合はビルド(ec11 やスタックサイズなど 4.x 移行で壊れやすい箇所)と
+BLE/Studio 系セパレート機能の実機検証が必須です。
+
 ---
 
 ## 1. ビルド基盤(フォーク)
@@ -90,14 +108,14 @@ compatible の上に多重化しただけの自作定義です)。
 | `&zip_arrows` `&zip_volume` `&zip_alt_tab` `&zip_ctrl_tab` | `zmk,input-processor-keybind` | **zmk-input-processor-keybind (zettaface) 必須** | `track-remainders` `tick` `wait-ms` `tap-ms` は同モジュールのプロパティ |
 | `&zip_scroll_snap` 設定ブロック | (kot149 scroll-snap) | **zmk-scroll-snap 必須** | |
 | `&mouse_runtime_input_processor` | (cormoran runtime-input-processor) | **zmk-module-runtime-input-processor 必須** | |
-| `&exit_AML` `&kp_exit_AML` `&mod_exit_AML` `&mkp_exit_AML` `&mo_exit_AML` `&lt_exit_AML*` `&mt_exit_AML*` | `zmk,behavior-macro(-*-param)` / `hold-tap` | 本家標準 | auto mouse layer を抜ける系。`macro_param_1to1/2to1` は本家マクロの機能 |
+| `&exit_AML` `&kp_exit_AML` `&mod_exit_AML` `&mkp_exit_AML` `&mo_exit_AML` `&lt_exit_AML` `&lt_exit_AML_on_hold` `&mt_exit_AML` `&mt_exit_AML_on_tap` | `zmk,behavior-macro(-*-param)` / hold-tap | 本家標準 | auto mouse layer を抜ける系。`macro_param_1to1/2to1` は本家マクロの機能 |
 | `&etd` `&mokp` `&kp_to` `&to_kp` `&zoom_in` `&zoom_out` `&alt_tab` `&windows_sleep` `&screenshot_save` `&mkp_with_mod` | `zmk,behavior-macro(-*-param)` | 本家標準 | |
-| `&td_colon` `&td_q_escape` `&td_ZenkakuHankaku` `&td_ZenkakuHankaku_exit_AML` `&td_alt_f4` `&td_bt_clear(_all)` `&td_copy_paste` `&td_reset` `&td_rclick_close_tab` | `zmk,behavior-tap-dance` | 本家標準 | |
+| `&td_colon` `&td_q_escape` `&td_ZenkakuHankaku` `&td_ZenkakuHankaku_exit_AML` `&td_alt_f4` `&td_bt_clear` `&td_bt_clear_all` `&td_copy_paste` `&td_reset` `&td_rclick_close_tab` | `zmk,behavior-tap-dance` | 本家標準 | |
 | `&tog_on` `&tog_off` `&kt_on` `&kt_off` | `zmk,behavior-toggle-layer` / `zmk,behavior-key-toggle`(`toggle-mode` 付き) | 本家標準(2026-11 時点の main で確認) | `toggle-mode` は本家 binding に存在 |
 | `&sl_250` | `zmk,behavior-sticky-key`(内部で `&mo`) | 本家標準 | |
-| `&screenshot_copy` `&mod_morph_*` | `zmk,behavior-mod-morph` | 本家標準 | |
+| `&screenshot_copy` `&mod_morph_exclamation` `&mod_morph_question` `&mod_morph_slash` | `zmk,behavior-mod-morph` | 本家標準 | |
 | `&scroll_up_down` `&encoder_zoom` `&encoder_volume` | `zmk,behavior-sensor-rotate` | 本家標準 | |
-| `&reset_bootloader` | `zmk,behavior-hold-tap` | 本家標準 | |
+| `&reset_bootloader` `&lt_zoom_out` | `zmk,behavior-hold-tap` | 本家標準 | `lt_zoom_out` は hold 時に `&zoom_out` を発火 |
 | `&wheel_x_scaler` | `zmk,input-processor-scaler` | 本家標準(入力プロセッサ枠組み) | |
 
 本家で確認済みの標準部品(参考): `zmk,behavior-macro-one-param/two-param`,
@@ -111,8 +129,13 @@ compatible の上に多重化しただけの自作定義です)。
 
 ## 5. メンテナンス上の注意
 
+- **バージョン追従**: upstream ZMK の v0.4.0 リリース(Planning 中)と Zephyr 4.4/4.5
+  移行が済むまで、このネットワークは 4.1 系に固定されます(詳細は 0 章)。
+  追従の合図は zmkfirmware/zmk#3387 のマージと cormoran fork の追随です。
 - [config/west.yml](../config/west.yml) の revision は `main` 等の**ブランチ指定が多数**です。
   再現性が必要ならコミット SHA へピン留めするのを推奨します(CI の action ピン留めと同じ理由)。
+  ※ cormoran の `main+dya` も 2026-07-25 以降 upstream 追随なし(未追従箇所が出ている)。
+    最新のうち安全なものだけ取り込むなら cormoran 側の PR/branch(`pr/main+dya/next` 等)を確認のこと。
 - 標準外モジュールを外す場合の影響箇所:
   - `zmk-smart-toggle` … alt-tab / ctrl-tab 系コンボ・レイヤーの `&alttab` 等 4 ビヘイビアー
   - `zmk-input-processor-keybind` … `&zip_arrows` 等 4 ノード(トラポで矢印/音量/タブ切替)
