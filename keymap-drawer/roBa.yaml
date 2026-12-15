@@ -139,9 +139,9 @@ layers:
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
+  - $$mdi:arrow-left-bold-box$$
   - FUNCTION_NUM_1
-  - {t: ▽, type: trans}
+  - $$mdi:arrow-right-bold-box$$
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
