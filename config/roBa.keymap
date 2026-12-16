@@ -91,6 +91,9 @@
         (POS_R_2_START + 3) // ,
         (POS_R_2_START + 4) // .
         (POS_L_2_START)     // Z
+        (POS_R_0_START + 1) // U
+        (POS_R_0_START + 2) // I
+        (POS_R_0_START + 3) // O
     >;
 };
 
