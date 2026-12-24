@@ -83,17 +83,25 @@
 
 &zip_temp_layer {
     require-prior-idle-ms = <200>;
+    // excluded-positions は「このキー位置は押しても MOUSE レイヤーを解除しない」リスト。
+    // ここにないキーを押すとその瞬間にレイヤーが落ちるため:
+    //   - 押下中のコンボがキャンセルされる (S+D=tab / D+F=shift+tab)
+    //   - 修飾キー保持中のクリックも崩れる (左 Ctrl → J/K/L のマウスボタン操作)
     excluded-positions = <
-        (POS_R_1_START + 2) // J
-        (POS_R_1_START + 3) // K
-        (POS_R_1_START + 4) // L
+        (POS_R_1_START + 2) // J   (マウスボタン)
+        (POS_R_1_START + 3) // K   (マウスボタン)
+        (POS_R_1_START + 4) // L   (マウスボタン)
         (POS_R_1_START + 5) // ;
-        (POS_R_2_START + 3) // ,
-        (POS_R_2_START + 4) // .
+        (POS_R_2_START + 3) // ,   (マウスボタン: back)
+        (POS_R_2_START + 4) // .   (マウスボタン: forward)
         (POS_L_2_START)     // Z
         (POS_R_0_START + 1) // U
         (POS_R_0_START + 2) // I
         (POS_R_0_START + 3) // O
+        (POS_L_1_START + 1) // S   (コンボ tab / zenkaku 兼用: 解除するとコンボが潰れる)
+        (POS_L_1_START + 2) // D   (コンボ tab / shift+tab)
+        (POS_L_1_START + 3) // F   (コンボ shift+tab)
+        (POS_L_3_START)     // LCTRL (Ctrl+クリック / トラックボール操作の併用)
     >;
 };
 
