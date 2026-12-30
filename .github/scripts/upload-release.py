@@ -22,6 +22,7 @@ import urllib.request
 TOKEN = os.environ["GH_TOKEN"]
 REPO = os.environ.get("TARGET_REPO") or os.environ["GITHUB_REPOSITORY"]
 SHA = os.environ.get("CONFIG_SHA") or os.environ["GITHUB_SHA"]
+TARGET_COMMITISH = os.environ.get("TARGET_COMMITISH") or SHA
 TAG = os.environ.get("RELEASE_TAG", "firmware-latest")
 RUN_ID = os.environ.get("GITHUB_RUN_ID", "")
 ATTEMPT = os.environ.get("GITHUB_RUN_ATTEMPT", "0")
@@ -95,7 +96,7 @@ def main() -> int:
             f"{API}/releases",
             {
                 "tag_name": TAG,
-                "target_commitish": SHA,
+                "target_commitish": TARGET_COMMITISH,
                 "name": f"Firmware ({TAG})",
                 "body": body,
             },
@@ -109,12 +110,13 @@ def main() -> int:
         print(f"エラー: release 取得に失敗 {status}{hint}: {release}", file=sys.stderr)
         return 1
 
-    # タグを今回のコミットへ移動（Release はタグ名に紐づく）
-    status, _ = request(
-        "PATCH", f"{API}/git/refs/tags/{TAG}", {"sha": SHA, "force": True}
-    )
-    if status not in (200, 201):
-        print(f"警告: タグ {TAG} の更新に失敗 ({status})", file=sys.stderr)
+    # タグを今回のコミットへ移動（公開側に同一 SHA がミラーされる main 向け）
+    if TARGET_COMMITISH == SHA:
+        status, _ = request(
+            "PATCH", f"{API}/git/refs/tags/{TAG}", {"sha": SHA, "force": True}
+        )
+        if status not in (200, 201):
+            print(f"警告: タグ {TAG} の更新に失敗 ({status})", file=sys.stderr)
 
     status, assets = request("GET", f"{API}/releases/{release_id}/assets?per_page=100")
     existing = {}

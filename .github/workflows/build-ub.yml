@@ -54,7 +54,7 @@ jobs:
         run: bash .github/scripts/build-ub.sh
 
       - name: Mirror commit to public repo
-        if: steps.token.outputs.ok == '1'
+        if: steps.token.outputs.ok == '1' && github.ref == 'refs/heads/main'
         env:
           MIRROR_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
           BRANCH: ${{ github.ref_name }}
@@ -80,7 +80,7 @@ jobs:
             echo "::notice::公開リポジトリの $BRANCH が先に進んでいるためミラーをスキップします"
           fi
 
-      # Release のタグは公開リポジトリ側のコミットを指す必要があるため、ミラーの後に実行する
+      # main はミラー済みコミット、それ以外のブランチは公開リポジトリの main をタグ起点に Release を作成/更新する
       - name: Attach firmware to release
         if: steps.token.outputs.ok == '1'
         env:
@@ -88,4 +88,5 @@ jobs:
           TARGET_REPO: rk2kk/zmk-config-roBa
           RELEASE_TAG: ${{ steps.rel.outputs.tag }}
           CONFIG_SHA: ${{ github.sha }}
+          TARGET_COMMITISH: ${{ github.ref == 'refs/heads/main' && github.sha || 'main' }}
         run: python3 .github/scripts/upload-release.py artifacts
